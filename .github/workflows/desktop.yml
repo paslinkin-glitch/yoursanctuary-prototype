@@ -1,0 +1,27 @@
+name: Desktop playback retry
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/desktop.yml]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install chromium
+      - name: Desktop regression
+        env:
+          ENTRY: https://paslinkin-glitch.github.io/yoursanctuary-prototype/concept/
+          CASE: concept-desktop
+          RESULT: result.json
+        run: node scripts/e2e-prototype.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: concept-desktop
+          path: result.json
