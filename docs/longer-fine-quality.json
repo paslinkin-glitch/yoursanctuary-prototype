@@ -1,0 +1,194 @@
+[
+  {
+    "id": "c-wave",
+    "tier": 720,
+    "results": [
+      {
+        "ssim": 0.8307,
+        "delta": 0.183,
+        "dx": 3,
+        "dy": 2,
+        "sharp": 0.883,
+        "raw_ssim": 0.8235
+      },
+      {
+        "ssim": 0.7899,
+        "delta": -0.083,
+        "dx": -3,
+        "dy": -3,
+        "sharp": 0.882,
+        "raw_ssim": 0.7713
+      },
+      {
+        "ssim": 0.9522,
+        "delta": -0.017,
+        "dx": -2,
+        "dy": 2,
+        "sharp": 0.898,
+        "raw_ssim": 0.9228
+      }
+    ],
+    "mean": 0.8576,
+    "pass": true
+  },
+  {
+    "id": "c-wave",
+    "tier": 1080,
+    "results": [
+      {
+        "ssim": 0.8042,
+        "delta": 0.183,
+        "dx": 0,
+        "dy": 0,
+        "sharp": 0.922,
+        "raw_ssim": 0.8042
+      },
+      {
+        "ssim": 0.7698,
+        "delta": -0.083,
+        "dx": -1,
+        "dy": -4,
+        "sharp": 1.035,
+        "raw_ssim": 0.7542
+      },
+      {
+        "ssim": 0.9372,
+        "delta": -0.083,
+        "dx": 2,
+        "dy": -3,
+        "sharp": 0.963,
+        "raw_ssim": 0.8909
+      }
+    ],
+    "mean": 0.8371,
+    "pass": true
+  },
+  {
+    "id": "b-cave",
+    "tier": 720,
+    "results": [
+      {
+        "ssim": 0.8524,
+        "delta": -0.017,
+        "dx": -1,
+        "dy": 0,
+        "sharp": 1.139,
+        "raw_ssim": 0.6651
+      },
+      {
+        "ssim": 0.8482,
+        "delta": -0.017,
+        "dx": -1,
+        "dy": 0,
+        "sharp": 1.111,
+        "raw_ssim": 0.6731
+      },
+      {
+        "ssim": 0.8461,
+        "delta": -0.017,
+        "dx": -1,
+        "dy": 0,
+        "sharp": 1.086,
+        "raw_ssim": 0.6751
+      }
+    ],
+    "mean": 0.8489,
+    "pass": true
+  },
+  {
+    "id": "b-cave",
+    "tier": 1080,
+    "results": [
+      {
+        "ssim": 0.8754,
+        "delta": -0.017,
+        "dx": -1,
+        "dy": 0,
+        "sharp": 1.086,
+        "raw_ssim": 0.6365
+      },
+      {
+        "ssim": 0.873,
+        "delta": -0.017,
+        "dx": -1,
+        "dy": 0,
+        "sharp": 1.054,
+        "raw_ssim": 0.6446
+      },
+      {
+        "ssim": 0.8667,
+        "delta": -0.017,
+        "dx": -1,
+        "dy": 0,
+        "sharp": 1.047,
+        "raw_ssim": 0.6445
+      }
+    ],
+    "mean": 0.8717,
+    "pass": true
+  },
+  {
+    "id": "b-ruin",
+    "tier": 720,
+    "results": [
+      {
+        "ssim": 0.9858,
+        "delta": -0.017,
+        "dx": 0,
+        "dy": 0,
+        "sharp": 0.951,
+        "raw_ssim": 0.9857
+      },
+      {
+        "ssim": 0.9872,
+        "delta": -0.017,
+        "dx": 0,
+        "dy": 0,
+        "sharp": 0.961,
+        "raw_ssim": 0.9869
+      },
+      {
+        "ssim": 0.9868,
+        "delta": -0.017,
+        "dx": 0,
+        "dy": 0,
+        "sharp": 0.952,
+        "raw_ssim": 0.9867
+      }
+    ],
+    "mean": 0.9866,
+    "pass": true
+  },
+  {
+    "id": "b-ruin",
+    "tier": 1080,
+    "results": [
+      {
+        "ssim": 0.9951,
+        "delta": -0.017,
+        "dx": 0,
+        "dy": 0,
+        "sharp": 0.98,
+        "raw_ssim": 0.995
+      },
+      {
+        "ssim": 0.9954,
+        "delta": -0.017,
+        "dx": 0,
+        "dy": 0,
+        "sharp": 0.983,
+        "raw_ssim": 0.9952
+      },
+      {
+        "ssim": 0.9949,
+        "delta": -0.017,
+        "dx": 0,
+        "dy": 0,
+        "sharp": 0.99,
+        "raw_ssim": 0.9949
+      }
+    ],
+    "mean": 0.9951,
+    "pass": true
+  }
+]
