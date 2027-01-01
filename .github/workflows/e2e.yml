@@ -1,0 +1,56 @@
+name: Prototype playback regression
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/e2e.yml]
+  workflow_dispatch:
+    inputs:
+      base_url:
+        required: false
+        default: https://paslinkin-glitch.github.io/yoursanctuary-prototype
+        type: string
+permissions:
+  contents: read
+jobs:
+  playback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {case: concept-desktop, viewport: desktop, kbps: 30000, latency: 25, cpu: 1, route: continue, legacy: '0'}
+          - {case: concept-4g, viewport: phone, kbps: 3000, latency: 75, cpu: 2, route: continue, legacy: '0'}
+          - {case: concept-slow, viewport: phone, kbps: 1500, latency: 150, cpu: 2, route: continue, legacy: '0'}
+          - {case: concept-path, viewport: phone, kbps: 3000, latency: 75, cpu: 2, route: journey, legacy: '0'}
+          - {case: concept-stars, viewport: phone, kbps: 3000, latency: 75, cpu: 2, route: stars, legacy: '0'}
+          - {case: legacy-desktop, viewport: desktop, kbps: 30000, latency: 25, cpu: 1, route: continue, legacy: '1'}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Browser regression
+        env:
+          BASE_URL: ${{ inputs.base_url || 'https://paslinkin-glitch.github.io/yoursanctuary-prototype' }}
+          CASE: ${{ matrix.case }}
+          VIEWPORT: ${{ matrix.viewport }}
+          KBPS: ${{ matrix.kbps }}
+          LATENCY: ${{ matrix.latency }}
+          CPU: ${{ matrix.cpu }}
+          ROUTE: ${{ matrix.route }}
+          LEGACY: ${{ matrix.legacy }}
+          RESULT: result.json
+        run: |
+          if [ "$LEGACY" = 1 ]; then
+            export ENTRY="$BASE_URL/release-candidate/?app=1&route=fate&lang=ru&freedomV2=1&verify=1"
+          else
+            export ENTRY="$BASE_URL/concept/"
+          fi
+          node scripts/e2e-prototype.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.case }}
+          path: result.json
