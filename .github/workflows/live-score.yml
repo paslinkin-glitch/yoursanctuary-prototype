@@ -1,0 +1,37 @@
+name: Verify live episode score
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/live-score.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify live site and six published assets
+        run: |
+          BASE=https://prototype.yoursanctuary.ru/concept/
+          curl -fsS "$BASE" | grep -F 'episode-score.js?v=concept-score-r2'
+          for key in order container presence threshold element time; do
+            curl -fsSI "$BASE/../concept/score/$key.m4a" | grep -i 'content-type:\|content-length:\|HTTP/'
+          done
+          curl -fsSI https://yoursanctuary.ru/ | head -1
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Real prototype URL, 4G phone
+        env:
+          ENTRY: https://prototype.yoursanctuary.ru/concept/
+          CASE: live-score-4g
+          VIEWPORT: phone
+          KBPS: 3000
+          LATENCY: 75
+          CPU: 2
+          ROUTE: continue
+          LEGACY: '0'
+        run: node scripts/e2e-score.cjs
