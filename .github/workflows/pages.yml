@@ -5,6 +5,8 @@ on:
     paths:
       - prototype-pages-bundle.zip
       - prototype-score-overlay.zip
+      - prototype-longer-catalog.js
+      - scripts/apply-longer-catalog.py
       - .github/workflows/pages.yml
   workflow_dispatch:
 permissions:
@@ -37,6 +39,8 @@ jobs:
           echo "eead2b1ee6ee3a944b1b3cc777a37bc0c3b6449b14dd38e8fb64c75dbe37ee51  prototype-score-overlay.zip" | sha256sum -c -
           unzip -oq prototype-score-overlay.zip -d _site
           test "$(find _site/concept/score -name '*.m4a' | wc -l)" = 6
+          echo '4883a54e2ed84e7fe4ae969bf72c8c8a9de0c27d3ab5ab12df9f03713084cd2e  prototype-longer-catalog.js' | sha256sum -c -
+          python scripts/apply-longer-catalog.py _site
           find _site -name '*.js' -print0 | xargs -0 -n1 node --check
           printf 'prototype-pages-20270101\n' > _site/hosting-version.txt
       - uses: actions/configure-pages@v5

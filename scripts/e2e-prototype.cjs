@@ -38,7 +38,7 @@ async function main(){
     assert(response.ok(),'Entry not available');
     await p.waitForURL(u=>u.pathname.includes(process.env.LEGACY==='1'?'/release-candidate/':'/concept/')&&u.searchParams.get('verify')==='1',{timeout:45000});
     assert((new URL(p.url())).searchParams.get('verify')==='1','Analytics isolation missing');
-    await p.waitForFunction(v=>document.querySelector('script[src*="freedom-v2.js?v='+v+'"]'),process.env.LEGACY==='1'?'250-c':'concept-r1',{timeout:30000});
+    await p.waitForFunction(v=>document.querySelector('script[src*="freedom-v2.js?v='+v+'"]'),process.env.LEGACY==='1'?'250-c':'concept-long-r3',{timeout:30000});
     result.checks.isolatedConcept=true;
     function state(){return p.evaluate(()=>{const v=document.querySelector('video.is-current');return {src:v?.currentSrc,ready:v?.readyState,playing:!!v&&!v.paused,t:v?.currentTime,opacity:v?Number(getComputedStyle(v).opacity):0,quality:document.querySelector('#stage')?.dataset.quality,choice:!document.querySelector('#freedomChoice')?.hidden,audio:window.SanctuaryAudio?.snapshot?.()};});}
     async function ready(old,limit=35000){
@@ -46,7 +46,7 @@ async function main(){
       return state();
     }
     let current=await ready('',45000);result.firstFrameMs=Date.now()-started;result.firstAudio=current.audio;
-    result.checks.version=process.env.LEGACY==='1'?'250-c':'concept-r1';
+    result.checks.version=process.env.LEGACY==='1'?'250-c':'concept-long-r3';
     result.layout=await p.evaluate(()=>{const b=document.querySelector('#stage').getBoundingClientRect();return {width:b.width,height:b.height,x:b.x,y:b.y,vw:innerWidth,vh:innerHeight,scroll:document.documentElement.scrollWidth};});
     const l=result.layout,expected=phone?l.vw:Math.min(l.vw,l.vh*9/16);
     assert(Math.abs(l.width-expected)<3&&Math.abs(l.height-l.vh)<3&&Math.abs(l.x-(l.vw-expected)/2)<3&&l.scroll<=l.vw+2,'Stage adaptive geometry wrong: '+JSON.stringify(l));

@@ -1,0 +1,77 @@
+name: Validate longer Freedom scenes
+on:
+  push:
+    branches: ['ys/longer-stage-20270102']
+permissions:
+  contents: read
+jobs:
+  image-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir _site
+          unzip -q prototype-pages-bundle.zip -d _site
+          unzip -oq prototype-score-overlay.zip -d _site
+          python scripts/apply-longer-catalog.py _site
+          python -m pip install opencv-python-headless numpy
+      - run: python scripts/qc-longer-quality.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-quality
+          path: |
+            quality-report.json
+            quality-frames/
+  playback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {case: concept-desktop, viewport: desktop, kbps: 30000, latency: 25, cpu: 1, route: continue, legacy: '0'}
+          - {case: concept-4g, viewport: phone, kbps: 3000, latency: 75, cpu: 2, route: continue, legacy: '0'}
+          - {case: concept-slow, viewport: phone, kbps: 1500, latency: 150, cpu: 2, route: continue, legacy: '0'}
+          - {case: concept-path, viewport: phone, kbps: 3000, latency: 75, cpu: 2, route: journey, legacy: '0'}
+          - {case: concept-stars, viewport: phone, kbps: 3000, latency: 75, cpu: 2, route: stars, legacy: '0'}
+          - {case: legacy-desktop, viewport: desktop, kbps: 30000, latency: 25, cpu: 1, route: continue, legacy: '1'}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble test build
+        run: |
+          mkdir _site
+          unzip -q prototype-pages-bundle.zip -d _site
+          unzip -oq prototype-score-overlay.zip -d _site
+          python scripts/apply-longer-catalog.py _site
+          find _site -name '*.js' -print0 | xargs -0 -n1 node --check
+          node scripts/test-episode-score.cjs
+          python -m http.server 8765 --bind 127.0.0.1 -d _site > /tmp/score-site.log 2>&1 &
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Browser regression
+        env:
+          BASE_URL: http://127.0.0.1:8765
+          CASE: ${{ matrix.case }}
+          VIEWPORT: ${{ matrix.viewport }}
+          KBPS: ${{ matrix.kbps }}
+          LATENCY: ${{ matrix.latency }}
+          CPU: ${{ matrix.cpu }}
+          ROUTE: ${{ matrix.route }}
+          LEGACY: ${{ matrix.legacy }}
+          RESULT: result.json
+        run: |
+          if [ "$LEGACY" = 1 ]; then
+            export ENTRY="$BASE_URL/release-candidate/?app=1&route=fate&lang=ru&freedomV2=1&verify=1"
+          else
+            export ENTRY="$BASE_URL/concept/"
+          fi
+          node scripts/e2e-score.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.case }}
+          path: result.json
