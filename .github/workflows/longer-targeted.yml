@@ -1,0 +1,26 @@
+name: Targeted final frame quality
+on:
+  push:
+    branches: ['ys/longer-quality-final-20270102']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir _site
+          unzip -q prototype-pages-bundle.zip -d _site
+          unzip -oq prototype-score-overlay.zip -d _site
+          python scripts/apply-longer-catalog.py _site
+          python -m pip install opencv-python-headless numpy
+      - run: python scripts/qc-longer-targeted.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: targeted-frames
+          path: |
+            quality-report.json
+            quality-frames/
