@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - prototype-pages-bundle.zip
+      - prototype-score-overlay.zip
       - .github/workflows/pages.yml
   workflow_dispatch:
 permissions:
@@ -33,6 +34,9 @@ jobs:
           test -f _site/release-candidate/index.html
           echo "0e2245013331b3d159697acb6d8cfec4591828a1e75a3ec88d979f3e4125a9b5  _site/concept/player.js" | sha256sum -c -
           echo "8da4545c54eb5c57ec73c32ea77129493301a4fbdcdcc784f1f3d02a4673ec3b  _site/concept/freedom-v2.js" | sha256sum -c -
+          echo "eead2b1ee6ee3a944b1b3cc777a37bc0c3b6449b14dd38e8fb64c75dbe37ee51  prototype-score-overlay.zip" | sha256sum -c -
+          unzip -oq prototype-score-overlay.zip -d _site
+          test "$(find _site/concept/score -name '*.m4a' | wc -l)" = 6
           find _site -name '*.js' -print0 | xargs -0 -n1 node --check
           printf 'prototype-pages-20270101\n' > _site/hosting-version.txt
       - uses: actions/configure-pages@v5
