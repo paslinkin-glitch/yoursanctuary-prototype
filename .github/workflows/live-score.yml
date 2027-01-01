@@ -1,4 +1,4 @@
-name: Verify live episode score
+name: Verify live longer Freedom
 on:
   push:
     branches: [main]
@@ -15,7 +15,8 @@ jobs:
       - name: Verify live site and six published assets
         run: |
           BASE=https://prototype.yoursanctuary.ru/concept/
-          curl -fsS "$BASE" | grep -F 'episode-score.js?v=concept-score-r2'
+          curl -fsS "$BASE" | grep -F 'freedom-v2.js?v=concept-long-r3'
+          curl -fsS "${BASE}freedom-v2.js?v=concept-long-r3" | sha256sum | grep -F '4883a54e2ed84e7fe4ae969bf72c8c8a9de0c27d3ab5ab12df9f03713084cd2e'
           for key in order container presence threshold element time; do
             curl -fsSI "$BASE/../concept/score/$key.m4a" | grep -i 'content-type:\|content-length:\|HTTP/'
           done
@@ -24,13 +25,13 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
-      - name: Real prototype URL, 4G phone
+      - name: Real prototype URL, slow phone
         env:
           ENTRY: https://prototype.yoursanctuary.ru/concept/
-          CASE: live-score-4g
+          CASE: live-longer-slow
           VIEWPORT: phone
-          KBPS: 3000
-          LATENCY: 75
+          KBPS: 1500
+          LATENCY: 150
           CPU: 2
           ROUTE: continue
           LEGACY: '0'
