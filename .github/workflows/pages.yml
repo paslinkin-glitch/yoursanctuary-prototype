@@ -7,6 +7,8 @@ on:
       - prototype-score-overlay.zip
       - prototype-longer-catalog.js
       - scripts/apply-longer-catalog.py
+      - scripts/apply-prototype-metrica.py
+      - scripts/test-metrica-policy.cjs
       - .github/workflows/pages.yml
   workflow_dispatch:
 permissions:
@@ -41,6 +43,8 @@ jobs:
           test "$(find _site/concept/score -name '*.m4a' | wc -l)" = 6
           echo '4883a54e2ed84e7fe4ae969bf72c8c8a9de0c27d3ab5ab12df9f03713084cd2e  prototype-longer-catalog.js' | sha256sum -c -
           python scripts/apply-longer-catalog.py _site
+          python scripts/apply-prototype-metrica.py _site
+          node scripts/test-metrica-policy.cjs _site
           find _site -name '*.js' -print0 | xargs -0 -n1 node --check
           printf 'prototype-pages-20270101\n' > _site/hosting-version.txt
       - uses: actions/configure-pages@v5

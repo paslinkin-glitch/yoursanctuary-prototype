@@ -8,6 +8,7 @@ async function main(){
   const browser=await chromium.launch(process.env.CHROMIUM_EXECUTABLE ? {executablePath:process.env.CHROMIUM_EXECUTABLE,args:['--no-sandbox']} : {});
   try{
     const ctx=await browser.newContext(phone?{...devices['Pixel 7'],serviceWorkers:'allow'}:{viewport:{width:1366,height:768},serviceWorkers:'allow'});
+    let metrikaRequests=0;await ctx.route('https://mc.yandex.ru/**',route=>{metrikaRequests++;return route.abort();});
     const p=await ctx.newPage(),cdp=await ctx.newCDPSession(p);
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions',{offline:false,latency,downloadThroughput:Math.round(kbps*1000/8),uploadThroughput:Math.round(kbps*1000/32),connectionType:kbps<=3000?'cellular4g':'wifi'});
@@ -32,9 +33,9 @@ async function main(){
         requestAnimationFrame(frame);
       };requestAnimationFrame(frame);
     });
-    const entry=process.env.ENTRY||'https://prototype.yoursanctuary.ru/concept/';
+    const entry=new URL(process.env.ENTRY||'https://prototype.yoursanctuary.ru/concept/');entry.searchParams.set('verify','1');
     const started=Date.now();
-    const response=await p.goto(entry,{waitUntil:'domcontentloaded',timeout:45000});
+    const response=await p.goto(entry.href,{waitUntil:'domcontentloaded',timeout:45000});
     assert(response.ok(),'Entry not available');
     await p.waitForURL(u=>u.pathname.includes(process.env.LEGACY==='1'?'/release-candidate/':'/concept/')&&u.searchParams.get('verify')==='1',{timeout:45000});
     assert((new URL(p.url())).searchParams.get('verify')==='1','Analytics isolation missing');
@@ -122,6 +123,8 @@ async function main(){
     assert(result.monitor.blankMax<=500,'Uncovered video gap longer than 500 ms: '+result.monitor.blankMax);
     if(kbps<=3000)assert((result.qualityCounts['720']||0)>0,'No 720p adaptation on constrained network');
     if(kbps<=1500){assert(result.firstFrameMs<=12000,'Slow network first frame >12s');assert(result.maxTransitionMs<=9000,'Slow network transition >9s');}
+    assert.equal(metrikaRequests,0,'QA must never initialize Metrika');
+    result.checks.noMetrika=true;
     result.passed=true;
   }finally{await browser.close();}}
 main().catch(e=>{result.passed=false;result.failure=String(e?.stack||e);process.exitCode=1;}).finally(()=>{fs.writeFileSync(process.env.RESULT||'concept-e2e-result.json',JSON.stringify(result,null,2));console.log('RESULT '+JSON.stringify({name:result.name,passed:result.passed,firstFrameMs:result.firstFrameMs,maxTransitionMs:result.maxTransitionMs,sceneCount:result.steps.length,quality:result.qualityCounts,layout:result.layout,checks:result.checks,card:result.card,monitor:result.monitor,firstAudio:result.firstAudio?.playing,audioAfterSwipe:result.audioAfterSwipe?.playing,http:result.http,errors:result.errors,failure:result.failure}));});
