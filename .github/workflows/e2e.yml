@@ -7,7 +7,7 @@ on:
     inputs:
       base_url:
         required: false
-        default: https://paslinkin-glitch.github.io/yoursanctuary-prototype
+        default: https://prototype.yoursanctuary.ru
         type: string
 permissions:
   contents: read
@@ -33,7 +33,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Browser regression
         env:
-          BASE_URL: ${{ inputs.base_url || 'https://paslinkin-glitch.github.io/yoursanctuary-prototype' }}
+          BASE_URL: ${{ inputs.base_url || 'https://prototype.yoursanctuary.ru' }}
           CASE: ${{ matrix.case }}
           VIEWPORT: ${{ matrix.viewport }}
           KBPS: ${{ matrix.kbps }}
