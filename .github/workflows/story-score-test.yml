@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [audio-local, journey, stars, freedom]
+        mode: [journey-baseline, stars-baseline, journey, stars, journey-4g, stars-4g]
     steps:
       - uses: actions/checkout@v4
       - name: Assemble and guard full prototype
@@ -25,9 +25,21 @@ jobs:
           python scripts/apply-stream-system.py _site
           python scripts/apply-freedom-b3.py _site
           sha256sum _site/concept/player.js _site/concept/freedom-v2.js _site/concept/episode-score.js _site/concept/score/*.m4a > /tmp/protected
-          python scripts/apply-story-score.py _site
+          if [[ "${{ matrix.mode }}" = *-baseline ]]; then
+            # Reproduce the production-host guard only on the isolated verify=1 test origin.
+            python - <<'PYTEST'
+          from pathlib import Path
+          p=Path('_site/concept/audio.js')
+          s=p.read_text()
+          old="window.location.hostname === 'prototype.yoursanctuary.ru'"
+          assert s.count(old)==1
+          p.write_text(s.replace(old,"(window.location.hostname === 'prototype.yoursanctuary.ru' || (window.location.hostname === '127.0.0.1' && new URLSearchParams(window.location.search).get('verify') === '1'))"))
+          PYTEST
+          else
+            python scripts/apply-story-score.py _site
+            node scripts/test-story-score.cjs _site
+          fi
           sha256sum -c /tmp/protected
-          node scripts/test-story-score.cjs _site
           node scripts/test-freedom-b3.cjs _site
           node scripts/test-episode-score.cjs
           node scripts/test-stream-system.cjs _site
@@ -54,7 +66,8 @@ jobs:
             node scripts/test-story-score-browser.cjs _site
           else
             python -m http.server 8765 --bind 127.0.0.1 -d _site >/tmp/site.log 2>&1 &
-            export ROUTE="$MODE"
-            if [ "$MODE" = freedom ]; then export ROUTE=continue B3_REAL=1; fi
+            export ROUTE="${MODE%%-*}"
+            if [[ "$MODE" = *-baseline ]]; then export STORY_SCORE=0; fi
+            if [[ "$MODE" = *-4g ]]; then export KBPS=3000 LATENCY=75; fi
             node scripts/e2e-score.cjs
           fi

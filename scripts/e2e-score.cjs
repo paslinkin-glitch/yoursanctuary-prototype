@@ -145,6 +145,7 @@ async function main(){
     result.monitor=await p.evaluate(()=>window.__qa);
     result.qualityCounts=result.steps.reduce((a,x)=>(a[x.quality||'?']=(a[x.quality||'?']||0)+1,a),{});
     result.maxTransitionMs=Math.max(...result.steps.slice(1).map(x=>x.ms));
+    result.checks.slowestTransitions=result.steps.slice(1).sort((a,b)=>b.ms-a.ms).slice(0,4).map(x=>({part:x.part,index:x.index,ms:x.ms}));
     assert(result.errors.length===0,'Unhandled browser JS errors');
     assert(result.monitor.blankMax<=500,'Uncovered video gap longer than 500 ms: '+result.monitor.blankMax);
     if(kbps<=3000)assert((result.qualityCounts['720']||0)>0,'No 720p adaptation on constrained network');
