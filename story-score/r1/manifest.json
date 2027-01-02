@@ -1,0 +1,156 @@
+[
+  {
+    "key": "journey-01",
+    "source": "malictusmusic-forest-heartbeat-113492.mp3",
+    "start": 13,
+    "length": 55,
+    "lufs": "-19.09",
+    "tp": "-2.90",
+    "lra": "2.20",
+    "bytes": 676753,
+    "sha256": "30c768b6806743416701d960ddb0b814a9f21fafadefe7305c5176cad8e24a84"
+  },
+  {
+    "key": "journey-02",
+    "source": "lexin_music-ambient-landscape-122750.mp3",
+    "start": 22,
+    "length": 55,
+    "lufs": "-19.05",
+    "tp": "-4.83",
+    "lra": "5.20",
+    "bytes": 675535,
+    "sha256": "5fdb368076af0e07acc6e945c9f34d6432f105cbb3e0bcf97e0c7fdcc4f7d28c"
+  },
+  {
+    "key": "journey-03",
+    "source": "sonican-ambient-tension-188678.mp3",
+    "start": 4,
+    "length": 55,
+    "lufs": "-19.09",
+    "tp": "-6.32",
+    "lra": "4.20",
+    "bytes": 675759,
+    "sha256": "01a811d9a2615e7534f27e0531acdc2b34e00651d8848b4e828264fbfb51aa5e"
+  },
+  {
+    "key": "journey-04",
+    "source": "lexin_music-sun-glare-151422.mp3",
+    "start": 18,
+    "length": 55,
+    "lufs": "-18.96",
+    "tp": "-4.48",
+    "lra": "5.60",
+    "bytes": 675816,
+    "sha256": "54dd817ae9269eb8c3a8e15ef1d00cdfcf982c83f7d147c87683608b16360c11"
+  },
+  {
+    "key": "journey-05",
+    "source": "lexin_music-wind-troubles-the-water-138702.mp3",
+    "start": 5,
+    "length": 58,
+    "lufs": "-18.88",
+    "tp": "-3.59",
+    "lra": "9.00",
+    "bytes": 711965,
+    "sha256": "7fbabbff431ae851e1c2f409b25b8b776263e278759c9f6d7d9e55506619b57b"
+  },
+  {
+    "key": "journey-06",
+    "source": "lexin_music-the-long-way-home-259747.mp3",
+    "start": 56,
+    "length": 55,
+    "lufs": "-19.21",
+    "tp": "-6.30",
+    "lra": "8.40",
+    "bytes": 673345,
+    "sha256": "b476025a40c9f963df30f078c9feee74317fa4976a54a2617d530fa74fcb023a"
+  },
+  {
+    "key": "journey-07",
+    "source": "sigmaeffect-cinematic-dark-tension-atmosphere-464380.mp3",
+    "start": 114,
+    "length": 60,
+    "lufs": "-19.02",
+    "tp": "-8.90",
+    "lra": "5.20",
+    "bytes": 736776,
+    "sha256": "58cef74f5f5099668a273a32028df652c19a74d8958781c9eab4edf6286886d1"
+  },
+  {
+    "key": "stars-01",
+    "source": "lexin_music-interstellar-space-117482.mp3",
+    "start": 11,
+    "length": 55,
+    "lufs": "-18.95",
+    "tp": "-6.29",
+    "lra": "8.50",
+    "bytes": 675139,
+    "sha256": "0280c3249cf11094127bdeabcb28a433cf377f894e8c6d3e6c26b677684f2e42"
+  },
+  {
+    "key": "stars-02",
+    "source": "lexin_music-cold-cinematic-landscape-116954.mp3",
+    "start": 17,
+    "length": 55,
+    "lufs": "-19.09",
+    "tp": "-6.20",
+    "lra": "4.80",
+    "bytes": 672956,
+    "sha256": "4770ebc96ded0424b2f2f3f99f07ca3b3400b37778ed6337fac42b26f7d8fcf5"
+  },
+  {
+    "key": "stars-03",
+    "source": "uniquecreativeaudio-journey-through-dark-matter-instrumental-215500.mp3",
+    "start": 22,
+    "length": 60,
+    "lufs": "-19.13",
+    "tp": "-7.56",
+    "lra": "1.50",
+    "bytes": 734471,
+    "sha256": "f83b2a622b36c44930de6228cdb50d21c487d37c915fc83c8d809f2027febec7"
+  },
+  {
+    "key": "stars-04",
+    "source": "lexin_music-inspiring-cinematic-ambient-116199.mp3",
+    "start": 95,
+    "length": 55,
+    "lufs": "-18.99",
+    "tp": "-6.74",
+    "lra": "6.90",
+    "bytes": 673181,
+    "sha256": "b2b95e7b0ba99af573e9967de00ccac2a0a1c1e228620a1f4c79904e24f5a668"
+  },
+  {
+    "key": "stars-05",
+    "source": "lexin_music-cinematic-universe-118679.mp3",
+    "start": 99,
+    "length": 55,
+    "lufs": "-19.00",
+    "tp": "-8.58",
+    "lra": "3.40",
+    "bytes": 672893,
+    "sha256": "be39fbe92b8acd7e9d407ad7e2bc0cc0575b417d9f874fc4ea08f3f64d061afb"
+  },
+  {
+    "key": "stars-06",
+    "source": "lexin_music-cinematic-inspiring-dreams-118670.mp3",
+    "start": 14,
+    "length": 55,
+    "lufs": "-18.94",
+    "tp": "-5.70",
+    "lra": "6.20",
+    "bytes": 673177,
+    "sha256": "f9c848af24439a3e60909edc457980cfa066c101ef0b2f53cad72da594cc13ac"
+  },
+  {
+    "key": "stars-07",
+    "source": "lexin_music-and-it-all-begins-again-531538.mp3",
+    "start": 75,
+    "length": 60,
+    "lufs": "-18.99",
+    "tp": "-6.99",
+    "lra": "10.90",
+    "bytes": 736658,
+    "sha256": "6934c6fadd25e009108032ee1fde4f29b9ddc154e217271798632d6848fa58b8"
+  }
+]

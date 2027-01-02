@@ -1,0 +1,60 @@
+name: Verify isolated story episode scores
+on:
+  push:
+    branches: ['ys/story-score-20270102']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [audio-local, journey, stars, freedom]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and guard full prototype
+        run: |
+          mkdir _site
+          unzip -q prototype-pages-bundle.zip -d _site
+          unzip -oq prototype-score-overlay.zip -d _site
+          python scripts/apply-longer-catalog.py _site
+          python scripts/apply-prototype-metrica.py _site
+          python scripts/apply-stream-system.py _site
+          python scripts/apply-freedom-b3.py _site
+          sha256sum _site/concept/player.js _site/concept/freedom-v2.js _site/concept/episode-score.js _site/concept/score/*.m4a > /tmp/protected
+          python scripts/apply-story-score.py _site
+          sha256sum -c /tmp/protected
+          node scripts/test-story-score.cjs _site
+          node scripts/test-freedom-b3.cjs _site
+          node scripts/test-episode-score.cjs
+          node scripts/test-stream-system.cjs _site
+          node scripts/test-metrica-policy.cjs _site
+          find _site -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Browser verification at 1.5 Mbit/s, without public project visits
+        env:
+          MODE: ${{ matrix.mode }}
+          ENTRY: http://127.0.0.1:8765/concept/?verify=1
+          CATALOG_VERSION: concept-b3-r6
+          CASE: story-score-regression
+          VIEWPORT: phone
+          KBPS: 1500
+          LATENCY: 150
+          CPU: 2
+          LEGACY: '0'
+          STORY_SCORE: '1'
+        run: |
+          if [ "$MODE" = audio-local ]; then
+            node scripts/test-story-score-browser.cjs _site
+          else
+            python -m http.server 8765 --bind 127.0.0.1 -d _site >/tmp/site.log 2>&1 &
+            export ROUTE="$MODE"
+            if [ "$MODE" = freedom ]; then export ROUTE=continue B3_REAL=1; fi
+            node scripts/e2e-score.cjs
+          fi

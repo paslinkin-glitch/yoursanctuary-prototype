@@ -16,6 +16,9 @@ on:
       - scripts/apply-freedom-b3.py
       - scripts/freedom-b3-session.js
       - scripts/test-freedom-b3.cjs
+      - scripts/apply-story-score.py
+      - scripts/test-story-score.cjs
+      - 'story-score/**'
       - .github/workflows/pages.yml
   workflow_dispatch:
 permissions:
@@ -56,6 +59,10 @@ jobs:
           sha256sum _site/concept/player.js _site/concept/audio.js _site/concept/score/*.m4a > /tmp/b3-player-score-sha
           python scripts/apply-freedom-b3.py _site
           sha256sum -c /tmp/b3-player-score-sha
+          sha256sum _site/concept/player.js _site/concept/freedom-v2.js _site/concept/episode-score.js _site/concept/score/*.m4a > /tmp/protected-video-and-freedom
+          python scripts/apply-story-score.py _site
+          sha256sum -c /tmp/protected-video-and-freedom
+          node scripts/test-story-score.cjs _site
           node scripts/test-freedom-b3.cjs _site
           node scripts/test-episode-score.cjs
           node scripts/test-stream-system.cjs _site
