@@ -5,6 +5,8 @@ const mode=process.env.MODE||'warm',base=process.env.ENTRY||'http://127.0.0.1:87
  try{
   const ctx=await browser.newContext({...devices['Pixel 7'],serviceWorkers:'allow'});let metrics=0,errors=[];
   await ctx.route('https://mc.yandex.ru/**',r=>{metrics++;return r.abort()});
+  const local=new URL(base);assert(['127.0.0.1','localhost'].includes(local.hostname),'Regression must use local server');
+  await ctx.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===local.origin||u.origin==='https://s3.twcstorage.ru'&&u.pathname.startsWith('/digital-sanctuary/'))return r.continue();if(/yandex|metrika|analytics|umami|googletagmanager/i.test(u.hostname))metrics++;return r.abort();});
   const cold=mode==='cold',kbps=cold?3000:mode==='weak'?1500:8000,latency=mode==='weak'?150:75;
   await ctx.addInitScript(({cold,kbps,latency})=>{
    // Explicitly model cellular because Chrome often omits connection.type.
@@ -40,3 +42,4 @@ const mode=process.env.MODE||'warm',base=process.env.ENTRY||'http://127.0.0.1:87
   assert.deepEqual(errors,[]);assert.equal(metrics,0);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1});
+

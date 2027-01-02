@@ -1,5 +1,6 @@
 const {chromium,devices}=require('playwright');
 const fs=require('fs'),assert=require('assert/strict');
+const expectedCatalogVersion=process.env.LEGACY==='1'?'250-c':(process.env.CATALOG_VERSION||'concept-long-r3');
 const name=process.env.CASE||'concept-desktop', phone=process.env.VIEWPORT==='phone', route=process.env.ROUTE||'continue';
 const kbps=Number(process.env.KBPS||30000),latency=Number(process.env.LATENCY||25),cpu=Number(process.env.CPU||1);
 const result={name,route,kbps,latency,cpu,steps:[],errors:[],http:[],checks:{}};
@@ -9,6 +10,9 @@ async function main(){
   try{
     const ctx=await browser.newContext(phone?{...devices['Pixel 7'],serviceWorkers:'allow'}:{viewport:{width:1366,height:768},serviceWorkers:'allow'});
     let metrikaRequests=0;await ctx.route('https://mc.yandex.ru/**',route=>{metrikaRequests++;return route.abort();});
+    const testEntry = new URL(process.env.ENTRY || 'http://127.0.0.1:8765/concept/');
+    assert(['127.0.0.1','localhost'].includes(testEntry.hostname),'Regression must use local server');
+    await ctx.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===testEntry.origin||u.origin==='https://s3.twcstorage.ru'&&u.pathname.startsWith('/digital-sanctuary/'))return r.continue();if(/yandex|metrika|analytics|umami|googletagmanager/i.test(u.hostname))metrikaRequests++;return r.abort();});
     const p=await ctx.newPage(),cdp=await ctx.newCDPSession(p);
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions',{offline:false,latency,downloadThroughput:Math.round(kbps*1000/8),uploadThroughput:Math.round(kbps*1000/32),connectionType:kbps<=3000?'cellular4g':'wifi'});
@@ -33,13 +37,13 @@ async function main(){
         requestAnimationFrame(frame);
       };requestAnimationFrame(frame);
     });
-    const entry=new URL(process.env.ENTRY||'https://prototype.yoursanctuary.ru/concept/');entry.searchParams.set('verify','1');
+    const entry=new URL(testEntry.href);entry.searchParams.set('verify','1');
     const started=Date.now();
     const response=await p.goto(entry.href,{waitUntil:'domcontentloaded',timeout:45000});
     assert(response.ok(),'Entry not available');
     await p.waitForURL(u=>u.pathname.includes(process.env.LEGACY==='1'?'/release-candidate/':'/concept/')&&u.searchParams.get('verify')==='1',{timeout:45000});
     assert((new URL(p.url())).searchParams.get('verify')==='1','Analytics isolation missing');
-    await p.waitForFunction(v=>document.querySelector('script[src*="freedom-v2.js?v='+v+'"]'),process.env.LEGACY==='1'?'250-c':'concept-long-r3',{timeout:30000});
+    await p.waitForFunction(v=>document.querySelector('script[src*="freedom-v2.js?v='+v+'"]'),expectedCatalogVersion,{timeout:30000});
     result.checks.isolatedConcept=true;
     function state(){return p.evaluate(()=>{const v=document.querySelector('video.is-current');return {src:v?.currentSrc,ready:v?.readyState,playing:!!v&&!v.paused,t:v?.currentTime,opacity:v?Number(getComputedStyle(v).opacity):0,quality:document.querySelector('#stage')?.dataset.quality,choice:!document.querySelector('#freedomChoice')?.hidden,audio:window.SanctuaryAudio?.snapshot?.()};});}
     async function ready(old,limit=35000){
@@ -47,7 +51,7 @@ async function main(){
       return state();
     }
     let current=await ready('',45000);result.firstFrameMs=Date.now()-started;result.firstAudio=current.audio;
-    result.checks.version=process.env.LEGACY==='1'?'250-c':'concept-long-r3';
+    result.checks.version=expectedCatalogVersion;
     result.layout=await p.evaluate(()=>{const b=document.querySelector('#stage').getBoundingClientRect();return {width:b.width,height:b.height,x:b.x,y:b.y,vw:innerWidth,vh:innerHeight,scroll:document.documentElement.scrollWidth};});
     const l=result.layout,expected=phone?l.vw:Math.min(l.vw,l.vh*9/16);
     assert(Math.abs(l.width-expected)<3&&Math.abs(l.height-l.vh)<3&&Math.abs(l.x-(l.vw-expected)/2)<3&&l.scroll<=l.vw+2,'Stage adaptive geometry wrong: '+JSON.stringify(l));
@@ -128,3 +132,4 @@ async function main(){
     result.passed=true;
   }finally{await browser.close();}}
 main().catch(e=>{result.passed=false;result.failure=String(e?.stack||e);process.exitCode=1;}).finally(()=>{fs.writeFileSync(process.env.RESULT||'concept-e2e-result.json',JSON.stringify(result,null,2));console.log('RESULT '+JSON.stringify({name:result.name,passed:result.passed,firstFrameMs:result.firstFrameMs,maxTransitionMs:result.maxTransitionMs,sceneCount:result.steps.length,quality:result.qualityCounts,layout:result.layout,checks:result.checks,card:result.card,monitor:result.monitor,firstAudio:result.firstAudio?.playing,audioAfterSwipe:result.audioAfterSwipe?.playing,http:result.http,errors:result.errors,failure:result.failure}));});
+
