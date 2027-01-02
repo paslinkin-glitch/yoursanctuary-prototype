@@ -23,10 +23,25 @@ const mode=process.env.MODE||'warm',base=process.env.ENTRY||'http://127.0.0.1:87
   await p.waitForFunction(()=>!document.querySelector('#stageHint').hidden,null,{timeout:10000});
   const initial=await state(),expected=initial.snap.following;assert(expected,'missing next clip');
   if(!cold){
-   await p.waitForFunction(()=>{let q=window.SanctuaryPlayer.stats(),s=window.SanctuaryPlayer.snapshot();return q.warmStarts>0&&s.next?.readyState>=3&&!q.pending},null,{timeout:45000});
+   // On the cellular profiles, HAVE_FUTURE_DATA (=3) alone does not satisfy
+   // the unchanged r5 player's startupReady: it also needs .6 s of decoded
+   // media ahead or a complete buffer. Assert actual startup readiness and
+   // stable current playback before calling the spare "prepared".
+   await p.waitForFunction(expected=>{
+     const q=window.SanctuaryPlayer.stats(),s=window.SanctuaryPlayer.snapshot();
+     const v=s.next&&document.getElementById(s.next.id), current=s.current&&document.getElementById(s.current.id);
+     if(!v||!current||q.warmStarts<=0||q.pending||q.warm!==expected||s.next.outgoing||v.readyState<2)return false;
+     function ahead(video){const at=Number(video.currentTime)||0;for(let i=0;i<video.buffered.length;i++)if(video.buffered.start(i)<=at+.05&&video.buffered.end(i)>=at)return Math.max(0,video.buffered.end(i)-at);return 0;}
+     function fullyBuffered(video){const total=Number(video.duration)||0;if(total<=0)return false;for(let i=0;i<video.buffered.length;i++)if(video.buffered.start(i)<=.15&&video.buffered.end(i)>=total-.15)return true;return false;}
+     const n=ahead(v),total=Number(v.duration)||0;
+     return fullyBuffered(current)&&!current.paused&&(v.readyState>=4||n>=.6||total>0&&v.currentTime+n>=total-.05);
+   },expected,{timeout:45000});
    const warmed=await state();assert.equal(warmed.snap.clip,initial.snap.clip);assert(warmed.hint,'hint disappeared before learning');
+   console.log('STREAM_PREPARED '+JSON.stringify({mode,expected,before:warmed}));
    const t=Date.now();await swipe();await p.waitForFunction(expected=>{let s=window.SanctuaryPlayer.snapshot();return s.clip===expected&&!s.pending&&s.current?.time>.05},expected,{timeout:15000});
-   const aft=await state();const transitionMs=Date.now()-t;assert(aft.stats.warmHits>0,'prepared slot not reused');assert.equal(aft.learned,'1');assert.equal(aft.notice,false);assert.equal(aft.hint,false);
+   const aft=await state();const transitionMs=Date.now()-t;
+   console.log('STREAM_HANDOFF '+JSON.stringify({mode,expected,transitionMs,before:warmed,after:aft}));
+   assert(aft.stats.warmHits>warmed.stats.warmHits,'prepared slot not reused');assert.equal(aft.learned,'1');assert.equal(aft.notice,false);assert.equal(aft.hint,false);
    await p.waitForTimeout(160);await swipe(-1);
    await p.waitForFunction(id=>{let s=window.SanctuaryPlayer.snapshot();return s.clip===id&&!s.pending&&s.current?.time>.05},initial.snap.clip,{timeout:30000});
    console.log('STREAM_RESULT '+JSON.stringify({mode,kbps,transitionMs,before:warmed.stats,after:aft.stats,expected,actual:aft.snap.clip,reverse:(await state()).snap.clip===initial.snap.clip}));
