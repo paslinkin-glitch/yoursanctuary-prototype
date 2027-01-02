@@ -19,6 +19,9 @@ on:
       - scripts/apply-story-score.py
       - scripts/test-story-score.cjs
       - 'story-score/**'
+      - story-copy.json
+      - scripts/apply-story-text.py
+      - scripts/test-story-text.cjs
       - .github/workflows/pages.yml
   workflow_dispatch:
 permissions:
@@ -63,6 +66,10 @@ jobs:
           python scripts/apply-story-score.py _site
           sha256sum -c /tmp/protected-video-and-freedom
           node scripts/test-story-score.cjs _site
+          sha256sum _site/concept/player.js _site/concept/audio.js _site/concept/freedom-v2.js _site/concept/episode-score.js _site/concept/style.css _site/concept/score/*.m4a _site/concept/story-score/r1/*.m4a > /tmp/protected-score-and-player
+          python scripts/apply-story-text.py _site
+          sha256sum -c /tmp/protected-score-and-player
+          node scripts/test-story-text.cjs _site
           node scripts/test-freedom-b3.cjs _site
           node scripts/test-episode-score.cjs
           node scripts/test-stream-system.cjs _site

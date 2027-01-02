@@ -117,6 +117,17 @@ async function main(){
       await p.locator('#freedomChoice').waitFor({state:'visible',timeout:20000});result.checks.choiceAt20=true;
       const t=Date.now();await p.locator(route==='journey'?'#freedomWater':'#freedomMountain').click();
       current=await ready(current.src,45000);record(current,1,route,Date.now()-t);
+      const narration=process.env.STORY_TEXT==='1'?JSON.parse(fs.readFileSync('story-copy.json','utf8'))[route]:null;
+      const captions=[];
+      async function checkStoryText(i){
+        if(!narration)return;
+        const wanted=narration[i-1][0];
+        await p.waitForFunction(t=>document.querySelector('#captionText')?.textContent===t,wanted,{timeout:10000});
+        await p.waitForFunction(()=>document.querySelector('#caption')?.classList.contains('is-visible'),null,{timeout:10000});
+        const rendered=await p.evaluate(()=>{let a=document.querySelector('#caption'),b=document.querySelector('#captionText');return {text:b.textContent,width:b.getBoundingClientRect().width,available:a.clientWidth,font:parseFloat(getComputedStyle(b).fontSize)}});
+        assert(rendered.width<=rendered.available+1&&rendered.font>=16,'caption clipping or too small: '+JSON.stringify(rendered));
+        captions.push(rendered);
+      }
       const storyMusic=[];async function checkStoryScore(i){
         if(process.env.STORY_SCORE!=='1')return;
         const key='story_'+route+'_'+String(i<=2?1:2+Math.floor((i-3)/3)).padStart(2,'0');
@@ -126,8 +137,9 @@ async function main(){
         if(previous?.music===snap.music)assert(snap.offset>=previous.offset-.15,'story music restarted in an episode');
         storyMusic.push({scene:i,music:snap.music,offset:snap.offset});
       }
-      await checkStoryScore(1);
-      for(let i=2;i<=20;i++){const t=Date.now();await swipe();current=await ready(current.src);record(current,i,route,Date.now()-t);await checkStoryScore(i);}
+      await checkStoryText(1);await checkStoryScore(1);
+      for(let i=2;i<=20;i++){const t=Date.now();await swipe();current=await ready(current.src);record(current,i,route,Date.now()-t);await checkStoryText(i);await checkStoryScore(i);}
+      if(narration){assert.equal(captions.length,20);result.checks.captions=captions;}
       if(process.env.STORY_SCORE==='1'){assert.equal(new Set(storyMusic.map(x=>x.music)).size,7);result.checks.storyMusic=storyMusic;}
       result.checks.otherStoryCount=20;
     }

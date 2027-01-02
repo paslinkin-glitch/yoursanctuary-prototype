@@ -1,0 +1,62 @@
+name: Verify story copy in the prototype
+on:
+  push:
+    branches: ['ys/story-text-20270102']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [layout, journey, stars]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build exact prototype and validate the editorial overlay
+        run: |
+          mkdir _site
+          unzip -q prototype-pages-bundle.zip -d _site
+          unzip -oq prototype-score-overlay.zip -d _site
+          python scripts/apply-longer-catalog.py _site
+          python scripts/apply-prototype-metrica.py _site
+          python scripts/apply-stream-system.py _site
+          python scripts/apply-freedom-b3.py _site
+          python scripts/apply-story-score.py _site
+          sha256sum _site/concept/player.js _site/concept/audio.js _site/concept/freedom-v2.js _site/concept/episode-score.js _site/concept/style.css _site/concept/score/*.m4a _site/concept/story-score/r1/*.m4a > /tmp/protected
+          python scripts/apply-story-text.py _site
+          sha256sum -c /tmp/protected
+          node scripts/test-story-text.cjs _site
+          node scripts/test-story-score.cjs _site
+          node scripts/test-freedom-b3.cjs _site
+          node scripts/test-episode-score.cjs
+          node scripts/test-stream-system.cjs _site
+          node scripts/test-metrica-policy.cjs _site
+          find _site -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Check caption layout and real route playback without public analytics
+        env:
+          MODE: ${{ matrix.mode }}
+          ENTRY: http://127.0.0.1:8765/concept/?verify=1
+          CATALOG_VERSION: concept-b3-r6
+          CASE: story-text-regression
+          VIEWPORT: phone
+          KBPS: 3000
+          LATENCY: 75
+          CPU: 2
+          LEGACY: '0'
+          STORY_SCORE: '1'
+          STORY_TEXT: '1'
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 -d _site >/tmp/site.log 2>&1 &
+          if [ "$MODE" = layout ]; then
+            node scripts/test-story-text-layout.cjs
+          else
+            export ROUTE="$MODE"
+            node scripts/e2e-score.cjs
+          fi

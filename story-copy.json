@@ -1,0 +1,186 @@
+{
+  "journey": [
+    [
+      "Я думал, что быстро вернусь",
+      "I thought I'd be back soon"
+    ],
+    [
+      "У воды я немного задержался",
+      "I lingered by the water"
+    ],
+    [
+      "Я пошёл по лесной тропе",
+      "I followed a forest trail"
+    ],
+    [
+      "Не хотелось идти обратно",
+      "I didn't feel like turning back"
+    ],
+    [
+      "Я свернул к реке",
+      "I turned toward the river"
+    ],
+    [
+      "Скоро тропа исчезла",
+      "Soon the trail disappeared"
+    ],
+    [
+      "Впереди был только туман",
+      "Only mist lay ahead"
+    ],
+    [
+      "Я искал просвет в ветвях",
+      "I looked for light through the trees"
+    ],
+    [
+      "И вдруг открылась долина",
+      "Then a valley opened up"
+    ],
+    [
+      "На солнце стало теплее",
+      "It was warmer in the sun"
+    ],
+    [
+      "Здесь хотелось остаться",
+      "I wanted to stay here"
+    ],
+    [
+      "Но я пошёл дальше",
+      "But I kept going"
+    ],
+    [
+      "Туман скрыл горы",
+      "Mist hid the mountains"
+    ],
+    [
+      "Я не видел, куда идти",
+      "I couldn't see where to go"
+    ],
+    [
+      "Под ногами уже был снег",
+      "Snow was already underfoot"
+    ],
+    [
+      "Потом начался дождь",
+      "Then the rain came"
+    ],
+    [
+      "Стемнело, а я всё шёл",
+      "It grew dark, and I kept walking"
+    ],
+    [
+      "За лесом шумело море",
+      "Beyond the woods, the sea roared"
+    ],
+    [
+      "Волны скрыли берег",
+      "Waves swallowed the shore"
+    ],
+    [
+      "Остался только гул воды",
+      "Only the roar of water remained"
+    ]
+  ],
+  "stars": [
+    [
+      "Я вышел, пока было светло",
+      "I left while it was still light"
+    ],
+    [
+      "Тропа казалась знакомой",
+      "The trail felt familiar"
+    ],
+    [
+      "Но свет остался наверху",
+      "But the light stayed above me"
+    ],
+    [
+      "Внизу бурлила вода",
+      "Water raged below"
+    ],
+    [
+      "Вода была уже повсюду",
+      "Water was everywhere now"
+    ],
+    [
+      "От света остались искры",
+      "Only sparks of light remained"
+    ],
+    [
+      "Гроза подходила всё ближе",
+      "The storm was getting closer"
+    ],
+    [
+      "Берег исчез из виду",
+      "The shore vanished from sight"
+    ],
+    [
+      "Поток сорвался за край",
+      "The water plunged over the edge"
+    ],
+    [
+      "На ветках дрожали капли",
+      "Drops trembled on the branches"
+    ],
+    [
+      "Здесь вода была спокойной",
+      "Here the water was still"
+    ],
+    [
+      "Я снова начал подниматься",
+      "I started climbing again"
+    ],
+    [
+      "Река осталась внизу",
+      "The river lay far below"
+    ],
+    [
+      "Я поднял глаза",
+      "I looked up"
+    ],
+    [
+      "Свет пробился сквозь деревья",
+      "Light broke through the trees"
+    ],
+    [
+      "У озера я задержался",
+      "I lingered by the lake"
+    ],
+    [
+      "Солнце коснулось горизонта",
+      "The sun touched the horizon"
+    ],
+    [
+      "Я подождал ещё немного",
+      "I waited a little longer"
+    ],
+    [
+      "Появились первые звёзды",
+      "The first stars appeared"
+    ],
+    [
+      "Я не стал уходить",
+      "I didn't leave"
+    ]
+  ],
+  "finale": {
+    "journey": {
+      "held": [
+        "«Я не торопился возвращаться.»",
+        "“I wasn't in a hurry to go back.”"
+      ],
+      "quick": [
+        "«Я дошёл до моря.»",
+        "“I made it to the sea.”"
+      ],
+      "even": [
+        "«Я вышел ненадолго, а дошёл до моря.»",
+        "“I only meant to step out. I made it to the sea.”"
+      ]
+    },
+    "stars": [
+      "«Я вышел засветло и остался до звёзд.»",
+      "“I left in daylight and stayed until the stars came out.”"
+    ]
+  }
+}
