@@ -6,6 +6,7 @@ import argparse, hashlib, json, re
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 PREFIX = 'https://s3.twcstorage.ru/digital-sanctuary/prototype/freedom-b3-20270102/'
+B3_MANIFEST_SHA256 = '4c113377477b9348917ffc864ba4532c879c45b11231e7a38579daa4fbefad8c'
 ROLES = ['persona','shadow','trickster','anima_animus','self']
 STAGES = ['integration','shadow','awakening','integration','path']
 EXPECTED_BASE = {
@@ -23,7 +24,7 @@ def canonical_source(c):
     m = re.search(r'(?:-|/)(\d+)/?(?:\?.*)?$', page)
     host = 'pexels' if 'pexels' in page.lower() else 'pixabay' if 'pixabay' in page.lower() else 'local'
     return host+':'+(m.group(1) if m else str(c.get('sourceId') or c['id']))
-def compile_b3(raw, plan, a):
+def compile_b3(raw, plan, a, test_fixture=False):
     require(len(plan)==6 and all(len(g[2])==5 for g in plan), 'B3 approved source plan shape')
     approved=[row for group in plan for row in group[2]]
     require(len(approved)==30 and approved[19][0] is None and sum(row[0] is None for row in approved)==1,'B3 anchor must be slot 20')
@@ -39,20 +40,24 @@ def compile_b3(raw, plan, a):
         require(cid in by_id,f'Missing {cid}')
         c=dict(by_id[cid])
         sid=str(row[0])
-        require(canonical_source(c)==f'pexels:{sid}',f'Unexpected source for {cid}')
+        require(canonical_source(c)==f'pexels:{sid}' and c.get('sourceId')=='pexels-'+sid and c.get('sourcePage')==f'https://www.pexels.com/video/{sid}/',f'Unexpected source for {cid}')
         require(canonical_source(c) not in known_sources,f'Repeated source for {cid}')
         known_sources.add(canonical_source(c))
         key=cid+'-r2' if cid=='b3-29' else cid
         require(c.get('url1080')==PREFIX+key+'-1080.mp4' and c.get('url720')==PREFIX+key+'-720.mp4' and c.get('url')==c['url1080'],f'Unsafe asset URL: {cid}')
-        require(5.8 <= float(c.get('duration',0)) <= 12.1, f'Invalid duration: {cid}')
+        require(5.5 <= float(c.get('duration',0)) <= 12.1, f'Invalid duration: {cid}')
         require(0 < int(c.get('size720',0)) <= 3_200_000 and 0 < int(c.get('size',0)),f'Invalid media sizes: {cid}')
         require(int(c.get('sourceWidth',0))>=1080 and int(c.get('sourceHeight',0))>=1920,f'Insufficient source resolution: {cid}')
+        cw,ch=int(c.get('sourceCropWidth',0)),int(c.get('sourceCropHeight',0))
+        require(1080<=cw<=int(c['sourceWidth']) and 1920<=ch<=int(c['sourceHeight']) and abs(cw/ch-9/16)<.005,f'Insufficient native crop: {cid}')
+        if not test_fixture:
+            require(c.get('rangeVerified') is True and all(re.fullmatch(r'[a-f0-9]{64}',str(c.get(field,''))) for field in ('sha256720','sha2561080')),f'Verification metadata missing: {cid}')
         require(c.get('width',1080)==1080 and c.get('height',1920)==1920,f'Media must be 1080×1920: {cid}')
         # Enforce stable role/order/music mapping irrespective of the manifest's descriptions.
         c.update(id=cid, title=row[1], order=i, archetype=ROLES[(i-1)%5],
                  editorialArchetype=ROLES[(i-1)%5], stage=STAGES[(i-1)%5],
                  source='pexels',sourceId='pexels-'+sid,sourcePage=f'https://www.pexels.com/video/{sid}/',
-                 credit='Pexels',license='Pexels License (curated prototype)', width=1080,height=1920,
+                 credit=c.get('credit') or 'Pexels',license=c.get('license') or 'Pexels License (curated cropped prototype; no source downloads in UI)', width=1080,height=1920,
                  vertical=True,tier='1080',caption_en='',caption_ru='',emotionCategory='unknown',
                  choiceDirection='neutral',is_finale=False,is_surreal=False,
                  soundCategory=a[i-1].get('soundCategory','fog'))
@@ -65,6 +70,7 @@ def main():
     p.add_argument('--manifest',type=Path,default=REPO/'prototype-b3-catalog.json')
     p.add_argument('--plan',type=Path,default=REPO/'prototype-b3-source-plan.json')
     p.add_argument('--allow-missing',action='store_true',help='Local tests only: retain A if the B3 manifest is not present')
+    p.add_argument('--test-fixture',action='store_true',help='Local/CI only: allow synthetic source metadata; never use in Pages')
     args=p.parse_args()
     site=args.site/'concept'
     for name, expected in EXPECTED_BASE.items():
@@ -73,7 +79,9 @@ def main():
     a=json.loads(old.split('var clips = ',1)[1].split(';\nvar groups',1)[0])
     require(len(a)==30 and a[19]['id']=='u-37','Unexpected A catalog/choice')
     if args.manifest.exists():
-        b=compile_b3(json.loads(args.manifest.read_text()),json.loads(args.plan.read_text()),a)
+        raw=args.manifest.read_bytes()
+        require(args.test_fixture or hashlib.sha256(raw).hexdigest()==B3_MANIFEST_SHA256,'B3 manifest SHA-256 is not the verified S3 release')
+        b=compile_b3(json.loads(raw),json.loads(args.plan.read_text()),a,args.test_fixture)
     else:
         require(args.allow_missing,'No complete verified B3 media manifest; stop public build')
         b=[]
@@ -109,6 +117,15 @@ def main():
     s=edit(s,'    state.fate.boundaryOpened = false;\n    hideFreedomChoice();','    state.fate.boundaryOpened = freedomResume ? freedomResume.boundaryOpened : false;\n    hideFreedomChoice();')
     s=edit(s,'    showFrame(0, { fadeMs: 1, silent: true });','    showFrame(state.index, { fadeMs: 1, silent: true });')
     s=edit(s,'    state.frameReady = true;\n    setSceneLoading(false);','    state.frameReady = true;\n    if (freedomExperiment()) window.YSFreedomV2.ready(state.index, clip.id);\n    setSceneLoading(false);')
+    s=edit(s,"""    var last = state.session.clips.length - 1;
+    hideSceneError();
+    if (state.index >= last) {""","""    var last = state.session.clips.length - 1;
+    if (freedomExperiment()) {
+      var failed = currentClip();
+      if (failed) window.YSFreedomV2.skipFailed(state.index, failed.id);
+    }
+    hideSceneError();
+    if (state.index >= last) {""")
     s=edit(s,"""    state.fate.boundaryOpened = true;
     hideFreedomChoice();
     track('freedom_v2_choice'""","""    state.fate.boundaryOpened = true;

@@ -70,8 +70,11 @@ function validHistory(record, packs) {
       !Number.isInteger(a.index) || a.index<0 || a.index>29 ||
       !Number.isInteger(a.maxSeen) || a.maxSeen<a.index || a.maxSeen>29 ||
       typeof a.shown!=='boolean' || typeof a.boundaryOpened!=='boolean' ||
-      (!a.shown && (a.index!==0 || a.maxSeen!==0 || a.boundaryOpened)) ||
-      (a.maxSeen>=20 && !a.boundaryOpened) || (a.boundaryOpened && a.maxSeen<18)) return null;
+      (!a.shown && (a.index!==0 || a.maxSeen!==0)) ||
+      (a.maxSeen>=20 && !a.boundaryOpened)) return null;
+  if (!Array.isArray(a.skipped) || a.skipped.length>30 || new Set(a.skipped).size!==a.skipped.length ||
+      a.skipped.some(function(i){return !Number.isInteger(i)||i<0||i>29;}) ||
+      (a.boundaryOpened && a.maxSeen<19 && a.skipped.indexOf(19)===-1)) return null;
   return record;
 }
 function readHistory(storage,packs) {
@@ -105,7 +108,7 @@ function build(pool,sourceKey,random,storage) {
   readHistory(storage,packs);
   if (!history.active) {
     var pack=history.last==='A' && packs.B ? 'B' : 'A';
-    history.active={pack:pack,order:shuffledOrder(packs[pack],random),index:0,maxSeen:0,shown:false,boundaryOpened:false};
+    history.active={pack:pack,order:shuffledOrder(packs[pack],random),index:0,maxSeen:0,shown:false,boundaryOpened:false,skipped:[]};
     saveHistory();
   }
   activeSequence=orderedClips(packs[history.active.pack],history.active.order);
@@ -116,15 +119,29 @@ function resume() {
   return a ? {index:a.index,maxSeen:a.maxSeen,boundaryOpened:a.boundaryOpened} :
              {index:0,maxSeen:0,boundaryOpened:false};
 }
+function reachable(a,index) {
+  var next=a.shown ? a.maxSeen+1 : 0;
+  for (var i=next; i<index; i++) if (a.skipped.indexOf(i)===-1) return false;
+  return true;
+}
+function skipFailed(index,id) {
+  var a=history && history.active;
+  if (!a || !Number.isInteger(index) || index<0 || index>29 ||
+      !activeSequence[index] || activeSequence[index].id!==id || !reachable(a,index) ||
+      (index>=20 && !a.boundaryOpened)) return false;
+  if (a.skipped.indexOf(index)===-1) a.skipped.push(index);
+  saveHistory();  // still not a displayed scene, cursor/history unchanged
+  return true;
+}
 function ready(index,id) {
   var a=history && history.active;
   if (!a || !Number.isInteger(index) || index<0 || index>29 ||
-      !activeSequence[index] || activeSequence[index].id!==id ||
-      (!a.shown && index!==0) ||
+      !activeSequence[index] || activeSequence[index].id!==id || !reachable(a,index) ||
       (index>=20 && !a.boundaryOpened)) return false;
   a.index=index;
   a.maxSeen=Math.max(a.maxSeen,index);
   a.shown=true;
+  a.skipped=a.skipped.filter(function(i){return i!==index;});
   saveHistory();
   return true;
 }
@@ -132,7 +149,7 @@ function openBoundary(position) {
   var a=history && history.active;
   // The existing skip-on-error action can open the anchor when its video
   // failed, after the prior scene was actually displayed.
-  if (!a || !a.shown || (a.index!==19 && !(position===19 && a.maxSeen===18))) return false;
+  if (!a || (a.index!==19 && !(position===19 && a.skipped.indexOf(19)!==-1 && reachable(a,19)))) return false;
   a.boundaryOpened=true;
   saveHistory();
   return true;
@@ -148,4 +165,4 @@ function finish(kind) {
   return true;
 }
 root.YSFreedomV2={first:20,total:30,anchor:'u-37',enabled:enabled,build:build,
-  resume:resume,ready:ready,openBoundary:openBoundary,finish:finish};
+  resume:resume,ready:ready,skipFailed:skipFailed,openBoundary:openBoundary,finish:finish};

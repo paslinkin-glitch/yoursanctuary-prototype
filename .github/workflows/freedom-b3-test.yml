@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [b3-browser, warm, cold, weak, slow, journey, stars, desktop, analytics]
+        mode: [b3-browser, b3-real, warm, cold, weak, slow, journey, stars, desktop, analytics]
     steps:
       - uses: actions/checkout@v4
       - name: Assemble exact current prototype, then B3
@@ -31,7 +31,7 @@ jobs:
             python scripts/apply-freedom-b3.py _site
           else
             python scripts/make-b3-test-fixture.py /tmp/b3-test-fixture.json
-            python scripts/apply-freedom-b3.py _site --manifest /tmp/b3-test-fixture.json
+            python scripts/apply-freedom-b3.py _site --manifest /tmp/b3-test-fixture.json --test-fixture
           fi
           sha256sum -c /tmp/b3-player-score-sha
           node scripts/test-freedom-b3.cjs _site
@@ -56,9 +56,16 @@ jobs:
         run: |
           case "$MODE" in
             b3-browser)
-              ffmpeg -v error -f lavfi -i color=c=0x23303a:s=360x640:r=30 -t 7 -c:v libx264 -pix_fmt yuv420p -movflags +faststart -an /tmp/freedom-b3-test.mp4
+              base64 -d scripts/fixtures/freedom-b3-test.mp4.b64 > /tmp/freedom-b3-test.mp4
               node scripts/e2e-freedom-b3.cjs _site /tmp/freedom-b3-test.mp4
               ;;
+            b3-real)
+              if test -f prototype-b3-catalog.json; then
+                export B3_REAL=1 ROUTE=continue KBPS=1500 LATENCY=150
+                node scripts/e2e-score.cjs
+              else
+                echo "B3 real media scenario requires the final verified manifest"
+              fi ;;
             warm|cold|weak) node scripts/e2e-stream-system.cjs ;;
             analytics) node scripts/test-prototype-metrica.cjs _site ;;
             *)

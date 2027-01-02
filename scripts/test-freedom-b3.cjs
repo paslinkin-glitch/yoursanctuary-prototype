@@ -61,12 +61,25 @@ test('storage disabled remains usable in process and no false history from prelo
 });
 test('skip a failed frame records only the next displayed frame and choice skip persists',()=>{
   const st=storage();let w=runtime(),a=build(w,st);assert.equal(ready(w,a,0),true);
+  assert.equal(ready(w,a,2),false,'no unauthorized jump across failed frame');
+  assert.equal(w.YSFreedomV2.skipFailed(1,a[1].id),true);
   assert.equal(ready(w,a,2),true); // scene #2 failed, user explicitly skipped it
   for(let i=3;i<19;i++)assert.equal(ready(w,a,i),true);
+  assert.equal(w.YSFreedomV2.skipFailed(19,a[19].id),true);
   assert.equal(w.YSFreedomV2.openBoundary(19),true); // existing UI skip on unavailable choice
   assert.equal(ready(w,a,20),true);
   w=runtime();assert.deepEqual(ids(build(w,st)),ids(a));
   assert.deepEqual(resume(w),{index:20,maxSeen:20,boundaryOpened:true});
+});
+test('first video may fail and be explicitly skipped; only real second frame consumes pack',()=>{
+  const st=storage();let w=runtime(),a=build(w,st);
+  assert.equal(ready(w,a,1),false);
+  assert.equal(w.YSFreedomV2.skipFailed(0,a[0].id),true);
+  assert.equal(finish(w,'exit'),false,'skip alone cannot consume pack');
+  assert.equal(ready(w,a,1),true);
+  assert.deepEqual(resume(w),{index:1,maxSeen:1,boundaryOpened:false});
+  assert.equal(finish(w,'exit'),true);
+  w=runtime();assert(isB(build(w,st)));
 });
 test('invalid JSON is recoverable and still persists future history',()=>{
   const st=storage({[KEY]:'broken JSON'});let w=runtime(),a=build(w,st);

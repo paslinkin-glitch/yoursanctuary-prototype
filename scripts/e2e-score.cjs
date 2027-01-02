@@ -38,6 +38,12 @@ async function main(){
       };requestAnimationFrame(frame);
     });
     const entry=new URL(testEntry.href);entry.searchParams.set('verify','1');
+    if(process.env.B3_REAL==='1')await p.addInitScript(()=>{
+      if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
+        const k='ys-concept:v1:freedom.b3.session.v1';
+        if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify({v:1,last:'A',active:null}));
+      }
+    });
     const started=Date.now();
     const response=await p.goto(entry.href,{waitUntil:'domcontentloaded',timeout:45000});
     assert(response.ok(),'Entry not available');
@@ -70,7 +76,12 @@ async function main(){
       for(let i=1;i<=6;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-Math.round(delta*i/6)}]});}
       await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     }
-    function record(clip,index,part,ms){assert(clip.src.startsWith('https://s3.twcstorage.ru/')||process.env.LOCAL_MEDIA==='1','Non-S3 scene: '+clip.src);result.steps.push({part,index,ms,src:clip.src,quality:clip.quality,ready:clip.ready,audioPlaying:!!clip.audio?.playing});}
+    function record(clip,index,part,ms){
+      if(process.env.B3_REAL==='1'&&part==='freedom'){
+        if(index===20)assert(clip.src.includes('choice20-photo'),'B3 shared anchor missing');
+        else assert(clip.src.startsWith('https://s3.twcstorage.ru/digital-sanctuary/prototype/freedom-b3-20270102/b3-'),'Not a B3 clip: '+clip.src);
+      }
+      assert(clip.src.startsWith('https://s3.twcstorage.ru/')||process.env.LOCAL_MEDIA==='1','Non-S3 scene: '+clip.src);result.steps.push({part,index,ms,src:clip.src,quality:clip.quality,ready:clip.ready,audioPlaying:!!clip.audio?.playing});}
     const scoreEnabled = await p.evaluate(()=>Boolean(window.YSEpisodeScore?.active()));
     let scoreHistory=[];
     async function checkScore(i) {
