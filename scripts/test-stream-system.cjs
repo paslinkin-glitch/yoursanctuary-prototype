@@ -1,0 +1,24 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
+const site=process.argv[2], p=site?path.join(site,'concept','player.js'):'player.original.js',a=site?path.join(site,'concept','app.js'):'app.original.js';
+const player=fs.readFileSync(p,'utf8'),app=fs.readFileSync(a,'utf8');
+function extract(s,name){const i=s.indexOf('function '+name+'(');assert(i>=0,name);const j=s.indexOf('{',i);let dep=1,k=j+1;for(;dep&&k<s.length;k++){if(s[k]==='{')dep++;else if(s[k]==='}')dep--;}return s.slice(i,k);}
+function ctx(s,names,env){return vm.createContext(Object.assign(env,{console,Math,Date,Number,isFinite}));}
+let passed=0,failed=0;
+function test(name,fn){try{fn();console.log('PASS',name);passed++;}catch(e){console.error('FAIL',name,e.message);failed++;}}
+function prewarmCase(conn,end=10,ready=4,start=0){let jobs=[],calls=[],current={duration:10,currentTime:1,readyState:ready,paused:false,ended:false,buffered:{length:1,start:()=>start,end:()=>end},classList:{contains:x=>x==='is-current'}},next={classList:{contains:()=>false}},clip={id:'b'};
+ const env={navigator:{connection:conn,onLine:true},window:{clearTimeout(){},setTimeout(fn){jobs.push(fn);return jobs.length}},document:{hidden:false},current,next,pending:null,loopInFlight:false,stallTimer:0,stallRescue:false,stallPending:null,hiResPending:false,hiResSwap:0,manualPaused:false,frozen:false,isSuspended:()=>false,isMobileDevice:()=>true,backgroundLoadAllowed:()=>false,stormActive:false,rapidTempo:false,warmWanted:false,warmTimer:0,warmClip:null,travel:'forward',lastShowAt:Date.now()-3000,outgoingUntil:0,MOBILE_PREWARM_QUIET_MS:500,MOBILE_PREWARM_EDGE_S:2,PREWARM_RETRY_MS:240,PREWARM_QUIET_MS:320,PREWARM_AHEAD_S:2,SAFE_PREWARM_RUNWAY_S:5,prewarm:c=>calls.push(c.id)};
+ const names=['connectionInfo','reserveLinkForPlayback','bufferedAhead','schedulePrewarm','warmTargetFor','canPrewarm','fullyBuffered','prewarmBudget'].filter(n=>player.includes('function '+n+'('));
+ const c=ctx(player,names,env);vm.runInContext(names.map(n=>extract(player,n)).join('\n')+'\nschedulePrewarm({id:"b"});',c);
+ return {current,env,jobs,calls,step(){const job=jobs.shift();if(job)job();}};
+}
+test('LTE with fully buffered current frame warms only next',()=>{const x=prewarmCase({type:'cellular',effectiveType:'4g',downlink:15});x.step();assert.deepEqual(x.calls,['b']);});
+test('slow cell waits, then warms when current fully buffered',()=>{let end=3;const x=prewarmCase({type:'cellular',effectiveType:'3g',downlink:1.5},3,3);x.current.buffered.end=()=>end;x.step();assert.equal(x.calls.length,0);end=10;x.step();assert.deepEqual(x.calls,['b']);});
+test('save data blocks prewarm even after full buffer',()=>{const x=prewarmCase({type:'wifi',saveData:true,downlink:20});x.step();assert.equal(x.calls.length,0);});
+test('strong WiFi does not warm with only two seconds runway',()=>{const x=prewarmCase({type:'wifi',effectiveType:'4g',downlink:15,rtt:30},3,3);x.step();assert.equal(x.calls.length,0);});
+test('strong WiFi warms with adequate runway',()=>{const x=prewarmCase({type:'wifi',effectiveType:'4g',downlink:15,rtt:30},7,3);x.step();assert.deepEqual(x.calls,['b']);});
+test('unknown mobile network waits until current fully buffered',()=>{const x=prewarmCase({},4,3);x.step();assert.equal(x.calls.length,0);});
+function gesture(ready){const state={index:0,frameReady:ready,inside:true,paused:false,finaleOpen:false,storyActive:false,entryPending:false,errorOpen:false,session:{clips:[1,2,3]},swipeLockUntil:0};let recorded=0;const names=['commitSwipe','swipeTransitionLocked','requestNavigation'].filter(n=>app.includes('function '+n+'('));const env={state,nowMs:()=>100,SWIPE_TRANSITION_LOCK_MS:80,dropSwipeIntent(){},noteSwipe(){},nextFrame(){state.index++;state.frameReady=false},previousFrame(){state.index--;state.frameReady=false},goal(){recorded++}};const c=ctx(app,names,env);vm.runInContext(names.map(n=>extract(app,n)).join('\n')+'\ncommitSwipe(-100);',c);return {state,recorded};}
+test('retry gesture cannot skip scene during pending decode',()=>{const x=gesture(false);assert.equal(x.state.index,0);assert.equal(x.recorded,0)});
+test('ready gesture advances one scene with one goal',()=>{const x=gesture(true);assert.equal(x.state.index,1);assert.equal(x.recorded,1)});
+test('first-run hint does not mark learned on mere display',()=>{let marks=0,timers=0;const env={el:{stageHint:{hidden:true}},state:{inside:true,frameReady:true,index:0},document:{hidden:false},window:{clearTimeout(){},setTimeout(){timers++;return 1}},stageHintSeen:()=>false,markStageHintSeen(){marks++},renderStageHintCopy(){}};const c=ctx(app,[],env);vm.runInContext(extract(app,'showStageHint')+'\nshowStageHint()',c);assert.equal(env.el.stageHint.hidden,false);assert.equal(marks,0);assert.equal(timers,0)});
+console.log({passed,failed});process.exitCode=failed?1:0;

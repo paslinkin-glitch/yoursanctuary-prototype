@@ -1,0 +1,53 @@
+name: Verify prototype streaming system
+on:
+  push:
+    branches: ['ys/stream-system-20270102']
+permissions:
+  contents: read
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [warm, cold, weak, slow, journey, stars, desktop, analytics]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and verify unchanged assets
+        run: |
+          mkdir _site
+          unzip -q prototype-pages-bundle.zip -d _site
+          unzip -oq prototype-score-overlay.zip -d _site
+          python scripts/apply-longer-catalog.py _site
+          python scripts/apply-prototype-metrica.py _site
+          sha256sum _site/concept/freedom-v2.js _site/concept/audio.js _site/concept/score/*.m4a > /tmp/media-sha
+          python scripts/apply-stream-system.py _site
+          sha256sum -c /tmp/media-sha
+          node scripts/test-stream-system.cjs _site
+          node scripts/test-metrica-policy.cjs _site
+          node scripts/test-episode-score.cjs
+          find _site -name '*.js' -print0 | xargs -0 -n1 node --check
+          python -m http.server 8765 --bind 127.0.0.1 -d _site >/tmp/site.log 2>&1 &
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Browser checks
+        env:
+          MODE: ${{ matrix.mode }}
+          ENTRY: http://127.0.0.1:8765/concept/?verify=1
+          CASE: stream-regression
+          VIEWPORT: phone
+          CPU: 2
+          LEGACY: '0'
+        run: |
+          case "$MODE" in
+            warm|cold|weak) node scripts/e2e-stream-system.cjs ;;
+            analytics) node scripts/test-prototype-metrica.cjs _site ;;
+            *)
+              export ROUTE=continue KBPS=1500 LATENCY=150
+              if [ "$MODE" = desktop ]; then export VIEWPORT=desktop CPU=1 KBPS=30000 LATENCY=25
+              elif [ "$MODE" != slow ]; then export ROUTE="$MODE" KBPS=3000 LATENCY=75; fi
+              node scripts/e2e-score.cjs ;;
+          esac
